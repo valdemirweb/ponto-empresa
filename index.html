@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PontoGeo - Sistema de Ponto Eletrônico com Geolocalização</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Leaflet CSS & JS (Mapa) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- FontAwesome Ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col font-sans">
+
+    <!-- Header -->
+    <header class="bg-slate-800 border-b border-slate-700 shadow-lg px-6 py-4 flex justify-between items-center">
+        <div class="flex items-center space-x-3">
+            <div class="bg-indigo-600 text-white p-2.5 rounded-xl shadow-md">
+                <i class="fa-solid fa-location-dot text-xl"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold tracking-tight text-white">PontoGeo <span class="text-xs bg-indigo-500/20 text-indigo-400 px-2 py-0.5 rounded-full border border-indigo-500/30">v2.0 Cloud</span></h1>
+                <p class="text-xs text-slate-400">Controle de Ponto por Geolocalização e Cerca Virtual</p>
+            </div>
+        </div>
+        <div>
+            <button onclick="abrirModalGestor()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-medium px-4 py-2 rounded-xl transition flex items-center space-x-2 border border-slate-600 shadow-sm">
+                <i class="fa-solid fa-lock text-indigo-400"></i>
+                <span>Área do Gestor / RH</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-5xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+        
+        <!-- Coluna Esquerda/Principal: Identificação e Registro de Ponto -->
+        <div class="md:col-span-2 space-y-6">
+            
+            <!-- Card de Identificação -->
+            <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl">
+                <h2 class="text-base font-semibold text-slate-200 mb-3 flex items-center space-x-2">
+                    <i class="fa-solid fa-user-check text-indigo-400"></i>
+                    <span>Identificação do Colaborador</span>
+                </h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Selecione seu Nome:</label>
+                        <select id="selectColaborador" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                            <option value="">Carregando colaboradores...</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">PIN de Acesso (4 dígitos):</label>
+                        <input type="password" id="inputPin" maxlength="4" placeholder="••••" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white tracking-widest text-center focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card de Status do GPS e Cerca Virtual -->
+            <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-4">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-base font-semibold text-slate-200 flex items-center space-x-2">
+                        <i class="fa-solid fa-satellite-dish text-indigo-400"></i>
+                        <span>Status da Geolocalização</span>
+                    </h2>
+                    <span id="badgeStatusGps" class="bg-amber-500/10 text-amber-400 border border-amber-500/20 text-xs px-2.5 py-1 rounded-full font-medium flex items-center space-x-1.5">
+                        <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                        <span>Obtendo GPS...</span>
+                    </span>
+                </div>
+
+                <!-- Mapa -->
+                <div id="mapaContainer" class="w-full h-56 rounded-xl border border-slate-700 z-10 overflow-hidden relative shadow-inner"></div>
+
+                <!-- Detalhes de Posição -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-900/50 p-3 rounded-xl border border-slate-700/50 text-xs">
+                    <div>
+                        <span class="text-slate-400 block">Posto Vinculado:</span>
+                        <span id="txtPostoNome" class="font-semibold text-white">Carregando...</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block">Distância da Sede:</span>
+                        <span id="txtDistancia" class="font-semibold text-white">-- metros</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block">Precisão GPS:</span>
+                        <span id="txtPrecisao" class="font-semibold text-white">-- metros</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block">Status Perímetro:</span>
+                        <span id="txtStatusPerimetro" class="font-semibold text-slate-400">Verificando...</span>
+                    </div>
+                </div>
+
+                <!-- Justificativa (caso fora do raio) -->
+                <div id="boxJustificativa" class="hidden space-y-1.5 pt-1">
+                    <label class="block text-xs font-medium text-amber-400">
+                        <i class="fa-solid fa-triangle-exclamation mr-1"></i> Você está fora da cerca virtual. Informe a justificativa:
+                    </label>
+                    <input type="text" id="inputJustificativa" placeholder="Ex: Trabalho externo autorizado / Visita a cliente" class="w-full bg-slate-900 border border-amber-500/40 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
+                </div>
+            </div>
+
+            <!-- Botões de Ação de Ponto -->
+            <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl">
+                <h2 class="text-base font-semibold text-slate-200 mb-4 flex items-center space-x-2">
+                    <i class="fa-solid fa-clock text-indigo-400"></i>
+                    <span>Registrar Ponto</span>
+                </h2>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <button onclick="baterPonto('ENTRADA')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-3 px-4 rounded-xl shadow-lg transition flex flex-col items-center justify-center space-y-1 active:scale-95">
+                        <i class="fa-solid fa-right-to-bracket text-lg"></i>
+                        <span class="text-xs">Entrada</span>
+                    </button>
+                    <button onclick="baterPonto('INICIO_INTERVALO')" class="bg-amber-600 hover:bg-amber-500 text-white font-medium py-3 px-4 rounded-xl shadow-lg transition flex flex-col items-center justify-center space-y-1 active:scale-95">
+                        <i class="fa-solid fa-mug-hot text-lg"></i>
+                        <span class="text-xs">Início Intervalo</span>
+                    </button>
+                    <button onclick="baterPonto('FIM_INTERVALO')" class="bg-blue-600 hover:bg-blue-500 text-white font-medium py-3 px-4 rounded-xl shadow-lg transition flex flex-col items-center justify-center space-y-1 active:scale-95">
+                        <i class="fa-solid fa-utensils text-lg"></i>
+                        <span class="text-xs">Fim Intervalo</span>
+                    </button>
+                    <button onclick="baterPonto('SAIDA')" class="bg-rose-600 hover:bg-rose-500 text-white font-medium py-3 px-4 rounded-xl shadow-lg transition flex flex-col items-center justify-center space-y-1 active:scale-95">
+                        <i class="fa-solid fa-right-from-bracket text-lg"></i>
+                        <span class="text-xs">Saída</span>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Coluna Direita: Relatório / Histórico Recente do Colaborador -->
+        <div class="space-y-6">
+            <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl flex flex-col h-full">
+                <h2 class="text-base font-semibold text-slate-200 mb-3 flex items-center space-x-2">
+                    <i class="fa-solid fa-history text-indigo-400"></i>
+                    <span>Últimos Registros</span>
+                </h2>
+                <div id="listaHistoricoRecente" class="flex-grow space-y-2.5 overflow-y-auto max-h-[450px] pr-1">
+                    <p class="text-xs text-slate-400 text-center py-8">Selecione o colaborador para ver o histórico.</p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal do Gestor / RH -->
+    <div id="modalGestor" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto space-y-6">
+            
+            <div class="flex justify-between items-center border-b border-slate-700 pb-4">
+                <h3 class="text-lg font-bold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-shield-halved text-indigo-400"></i>
+                    <span>Painel Administrativo / RH</span>
+                </h3>
+                <button onclick="fecharModalGestor()" class="text-slate-400 hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Login do Gestor (Caso não autenticado) -->
+            <div id="boxLoginGestor" class="space-y-4">
+                <p class="text-xs text-slate-400">Insira suas credenciais de administrador do Firebase para gerenciar postos, colaboradores e relatórios.</p>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">E-mail do Administrador:</label>
+                    <input type="email" id="emailGestor" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" placeholder="admin@empresa.com">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Senha:</label>
+                    <input type="password" id="senhaGestor" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" placeholder="••••••••">
+                </div>
+                <button onclick="logarGestor()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 rounded-xl shadow transition">Entrar no Painel</button>
+            </div>
+
+            <!-- Conteúdo do Painel Gestor (Visível após login) -->
+            <div id="conteudoGestor" class="hidden space-y-6">
+                <div class="flex justify-between items-center bg-slate-900 p-3 rounded-xl border border-slate-700">
+                    <span id="txtAdminLogado" class="text-xs text-slate-300 font-medium">Logado como admin</span>
+                    <button onclick="sairGestor()" class="text-xs text-rose-400 hover:underline">Sair</button>
+                </div>
+
+                <!-- Abas do Painel -->
+                <div class="flex border-b border-slate-700 space-x-4 text-sm font-medium">
+                    <button onclick="mudarAbaGestor('postos')" id="tabPostosBtn" class="pb-2 border-b-2 border-indigo-500 text-white">Postos & Cerca</button>
+                    <button onclick="mudarAbaGestor('colaboradores')" id="tabColabBtn" class="pb-2 border-b-2 border-transparent text-slate-400 hover:text-white">Colaboradores</button>
+                    <button onclick="mudarAbaGestor('auditoria')" id="tabAuditBtn" class="pb-2 border-b-2 border-transparent text-slate-400 hover:text-white">Auditoria & Espelho</button>
+                </div>
+
+                <!-- Aba Postos -->
+                <div id="abaPostos" class="space-y-4">
+                    <h4 class="text-sm font-semibold text-slate-200">Cadastrar / Atualizar Posto de Trabalho</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Nome do Posto / Sede:</label>
+                            <input type="text" id="novoPostoNome" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" placeholder="Ex: Sede Principal / Cliente A">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Raio Permitido (metros):</label>
+                            <input type="number" id="novoPostoRaio" value="100" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Latitude:</label>
+                            <input type="text" id="novoPostoLat" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" placeholder="Ex: -8.0476">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Longitude:</label>
+                            <input type="text" id="novoPostoLng" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" placeholder="Ex: -34.8770">
+                        </div>
+                    </div>
+                    <div class="flex space-x-3">
+                        <button onclick="usarMinhaLocalizacaoParaPosto()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs px-3 py-2 rounded-xl transition flex items-center space-x-1.5">
+                            <i class="fa-solid fa-location-crosshairs text-indigo-400"></i>
+                            <span>Usar minha GPS atual</span>
+                        </button>
+                        <button onclick="salvarPosto()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-4 py-2 rounded-xl font-medium shadow">Salvar Posto</button>
+                    </div>
+                    <div id="listaPostosCadastrados" class="space-y-2 pt-2"></div>
+                </div>
+
+                <!-- Aba Colaboradores -->
+                <div id="abaColab" class="hidden space-y-4">
+                    <h4 class="text-sm font-semibold text-slate-200">Cadastrar Colaborador</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Nome Completo:</label>
+                            <input type="text" id="novoColabNome" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" placeholder="Ex: Carlos Silva">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">PIN (4 dígitos):</label>
+                            <input type="text" id="novoColabPin" maxlength="4" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" placeholder="1234">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Posto Vinculado:</label>
+                            <select id="novoColabPosto" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                                <option value="">Carregando postos...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button onclick="salvarColaborador()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-4 py-2 rounded-xl font-medium shadow">Cadastrar Colaborador</button>
+                    <div id="listaColaboradoresCadastrados" class="space-y-2 pt-2"></div>
+                </div>
+
+                <!-- Aba Auditoria -->
+                <div id="abaAudit" class="hidden space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h4 class="text-sm font-semibold text-slate-200">Auditoria Geral de Batidas</h4>
+                        <button onclick="exportarCSV()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-3 py-1.5 rounded-xl font-medium flex items-center space-x-1.5 shadow">
+                            <i class="fa-solid fa-file-excel"></i>
+                            <span>Exportar CSV</span>
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto max-h-60 border border-slate-700 rounded-xl">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-900 text-slate-400 border-b border-slate-700">
+                                <tr>
+                                    <th class="p-2.5">Data/Hora</th>
+                                    <th class="p-2.5">Colaborador</th>
+                                    <th class="p-2.5">Tipo</th>
+                                    <th class="p-2.5">Distância</th>
+                                    <th class="p-2.5">Ação</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabelaAuditoriaGeral" class="divide-y divide-slate-700/50">
+                                <tr><td colspan="5" class="p-4 text-center text-slate-400">Carregando registros...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Comprovante Digital Modal -->
+    <div id="modalComprovante" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center">
+            <div class="w-12 h-12 bg-emerald-500/10 text-emerald-400 rounded-full flex items-center justify-center mx-auto text-xl border border-emerald-500/20">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <h3 class="text-base font-bold text-white">Ponto Registrado com Sucesso!</h3>
+            <div id="conteudoComprovante" class="bg-slate-900 p-3 rounded-xl border border-slate-700 text-left text-xs space-y-1.5 text-slate-300"></div>
+            <div class="flex space-x-2 pt-2">
+                <button onclick="window.print()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white text-xs py-2 rounded-xl transition">Imprimir</button>
+                <button onclick="fecharComprovante()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white text-xs py-2 rounded-xl transition font-medium">Concluir</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts de Configuração e Lógica do PontoGeo -->
+    <script>
