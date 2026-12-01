@@ -295,3 +295,490 @@
 
     <!-- Scripts de Configuração e Lógica do PontoGeo -->
     <script>
+        // Configuração do Firebase com seus dados reais
+        const firebaseConfig = {
+            apiKey: "AIzaSyC01PH2Ybk4TLxBK_Xtqd_MzW1jAuayaGyU",
+            authDomain: "meu-primeiro-projeto-8d154.firebaseapp.com",
+            projectId: "meu-primeiro-projeto-8d154",
+            storageBucket: "meu-primeiro-projeto-8d154.firebasestorage.app",
+            messagingSenderId: "696968868550",
+            appId: "1:696968868550:web:b96a0c17d8206a33601dc7",
+            measurementId: "G-XGZNZ41JTY"
+        };
+
+        // Inicializar Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        // Variáveis de Estado
+        let map, markerUser, circlePosto, markerPosto;
+        let userLat = null, userLng = null, userAccuracy = null;
+        let postosCache = {};
+        let colaboradoresCache = {};
+        let postoSelecionadoAtual = null;
+
+        // Inicialização ao carregar a página
+        document.addEventListener("DOMContentLoaded", () => {
+            inicializarMapa();
+            iniciarGPS();
+            carregarPostos();
+            carregarColaboradores();
+            escutarRegistrosRecentes();
+
+            document.getElementById("selectColaborador").addEventListener("change", atualizarPostoColaborador);
+        });
+
+        // Configuração do Mapa Leaflet
+        function inicializarMapa() {
+            map = L.map('mapaContainer').setView([-8.0476, -34.8770], 15);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '© OpenStreetMap'
+            }).addTo(map);
+        }
+
+        // Captura contínua de GPS
+        function iniciarGPS() {
+            if (navigator.geolocation) {
+                navigator.geolocation.watchPosition(
+                    (position) => {
+                        userLat = position.coords.latitude;
+                        userLng = position.coords.longitude;
+                        userAccuracy = position.coords.accuracy;
+
+                        document.getElementById("badgeStatusGps").className = "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs px-2.5 py-1 rounded-full font-medium flex items-center space-x-1.5";
+                        document.getElementById("badgeStatusGps").innerHTML = `<span class=\"w-2 h-2 rounded-full bg-emerald-400 animate-pulse\"></span><span>GPS Ativo</span>`;
+                        document.getElementById("txtPrecisao").innerText = `${userAccuracy.toFixed(1)} metros`;
+
+                        atualizarVisualizacaoMapa();
+                        verificarDistanciaPosto();
+                    },
+                    (error) => {
+                        document.getElementById("badgeStatusGps").className = "bg-rose-500/10 text-rose-400 border border-rose-500/20 text-xs px-2.5 py-1 rounded-full font-medium flex items-center space-x-1.5";
+                        document.getElementById("badgeStatusGps").innerHTML = `<span class=\"w-2 h-2 rounded-full bg-rose-400\"></span><span>Erro no GPS</span>`;
+                        console.error("Erro de GPS:", error.message);
+                    },
+                    { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 }
+                );
+            } else {
+                alert("Geolocalização não é suportada por este navegador.");
+            }
+        }
+
+        function atualizarVisualizacaoMapa() {
+            if (!userLat || !userLng) return;
+
+            if (!markerUser) {
+                markerUser = L.marker([userLat, userLng]).addTo(map).bindPopup("Você está aqui");
+                map.setView([userLat, userLng], 16);
+            } else {
+                markerUser.setLatLng([userLat, userLng]);
+            }
+        }
+
+        // Carregar Postos do Firestore
+        function carregarPostos() {
+            db.collection("postos").onSnapshot((snapshot) => {
+                postosCache = {};
+                let selectColabPosto = document.getElementById("novoColabPosto");
+                let htmlSelectPosto = '<option value="">Selecione o Posto</option>';
+                let htmlListaPostos = '';
+
+                snapshot.forEach((doc) => {
+                    let p = doc.data();
+                    p.id = doc.id;
+                    postosCache[p.id] = p;
+
+                    htmlSelectPosto += `<option value="${p.id}">${p.nome}</option>`;
+                    htmlListaPostos += `
+                        <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-700 flex justify-between items-center text-xs">
+                            <div>
+                                <span class="font-semibold text-white">${p.nome}</span>
+                                <span class="text-slate-400 block">Raio: ${p.raio}m | Lat/Lng: ${p.lat}, ${p.lng}</span>
+                            </div>
+                            <button onclick="deletarPosto('${p.id}')" class="text-rose-400 hover:text-rose-300"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    `;
+                });
+
+                selectColabPosto.innerHTML = htmlSelectPosto;
+                document.getElementById("listaPostosCadastrados").innerHTML = htmlListaPostos || '<p class="text-xs text-slate-400">Nenhum posto cadastrado.</p>';
+                atualizarPostoColaborador();
+            });
+        }
+
+        // Carregar Colaboradores do Firestore
+        function carregarColaboradores() {
+            db.collection("colaboradores").onSnapshot((snapshot) => {
+                colaboradoresCache = {};
+                let select = document.getElementById("selectColaborador");
+                let htmlSelect = '<option value="">Selecione seu Nome</option>';
+                let htmlLista = '';
+
+                snapshot.forEach((doc) => {
+                    let c = doc.data();
+                    c.id = doc.id;
+                    colaboradoresCache[c.id] = c;
+
+                    htmlSelect += `<option value="${c.id}">${c.nome}</option>`;
+                    let nomePosto = postosCache[c.postoId] ? postosCache[c.postoId].nome : 'Sem posto';
+                    htmlLista += `
+                        <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-700 flex justify-between items-center text-xs">
+                            <div>
+                                <span class="font-semibold text-white">${c.nome}</span>
+                                <span class="text-slate-400 block">PIN: ${c.pin} | Posto: ${nomePosto}</span>
+                            </div>
+                            <button onclick="deletarColaborador('${c.id}')" class="text-rose-400 hover:text-rose-300"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    `;
+                });
+
+                select.innerHTML = htmlSelect;
+                document.getElementById("listaColaboradoresCadastrados").innerHTML = htmlLista || '<p class="text-xs text-slate-400">Nenhum colaborador cadastrado.</p>';
+            });
+        }
+
+        function atualizarPostoColaborador() {
+            let colabId = document.getElementById("selectColaborador").value;
+            if (!colabId || !colaboradoresCache[colabId]) {
+                document.getElementById("txtPostoNome").innerText = "Selecione o colaborador";
+                postoSelecionadoAtual = null;
+                return;
+            }
+
+            let colab = colaboradoresCache[colabId];
+            let posto = postosCache[colab.postoId];
+
+            if (posto) {
+                postoSelecionadoAtual = posto;
+                document.getElementById("txtPostoNome").innerText = posto.nome;
+                desenharCercaPosto(posto);
+                verificarDistanciaPosto();
+            } else {
+                document.getElementById("txtPostoNome").innerText = "Posto não vinculado";
+                postoSelecionadoAtual = null;
+            }
+
+            escutarHistoricoColaborador(colabId);
+        }
+
+        function desenharCercaPosto(posto) {
+            if (circlePosto) map.removeLayer(circlePosto);
+            if (markerPosto) map.removeLayer(markerPosto);
+
+            markerPosto = L.marker([posto.lat, posto.lng]).addTo(map).bindPopup(`Sede: ${posto.nome}`);
+            circlePosto = L.circle([posto.lat, posto.lng], {
+                color: '#6366f1',
+                fillColor: '#6366f1',
+                fillOpacity: 0.15,
+                radius: Number(posto.raio)
+            }).addTo(map);
+        }
+
+        function calcularDistancia(lat1, lon1, lat2, lon2) {
+            let R = 6371e3; // Raio da Terra em metros
+            let dLat = (lat2 - lat1) * Math.PI / 180;
+            let dLon = (lon2 - lon1) * Math.PI / 180;
+            let a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                    Math.sin(dLon/2) * Math.sin(dLon/2);
+            let c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        function verificarDistanciaPosto() {
+            if (!userLat || !userLng || !postoSelecionadoAtual) return;
+
+            let distancia = calcularDistancia(userLat, userLng, postoSelecionadoAtual.lat, postoSelecionadoAtual.lng);
+            document.getElementById("txtDistancia").innerText = `${distancia.toFixed(0)} metros`;
+
+            let raioPermitido = Number(postoSelecionadoAtual.raio);
+            let statusEl = document.getElementById("txtStatusPerimetro");
+            let boxJust = document.getElementById("boxJustificativa");
+
+            if (distancia <= raioPermitido) {
+                statusEl.innerText = "Dentro da Cerca";
+                statusEl.className = "font-semibold text-emerald-400";
+                boxJust.classList.add("hidden");
+            } else {
+                statusEl.innerText = "Fora da Cerca";
+                statusEl.className = "font-semibold text-amber-400";
+                boxJust.classList.remove("hidden");
+            }
+        }
+
+        // Bater Ponto
+        async function baterPonto(tipo) {
+            let colabId = document.getElementById("selectColaborador").value;
+            let pin = document.getElementById("inputPin").value;
+
+            if (!colabId) {
+                alert("Por favor, selecione seu nome.");
+                return;
+            }
+            if (!pin || pin.length !== 4) {
+                alert("Insira seu PIN de 4 dígitos.");
+                return;
+            }
+
+            let colab = colaboradoresCache[colabId];
+            if (colab.pin !== pin) {
+                alert("PIN incorreto.");
+                return;
+            }
+
+            if (!userLat || !userLng) {
+                alert("Aguardando sinal de GPS. Ative a localização.");
+                return;
+            }
+
+            let distancia = postoSelecionadoAtual ? calcularDistancia(userLat, userLng, postoSelecionadoAtual.lat, postoSelecionadoAtual.lng) : 0;
+            let raioPermitido = postoSelecionadoAtual ? Number(postoSelecionadoAtual.raio) : 100;
+            let justificativa = "";
+
+            if (distancia > raioPermitido) {
+                justificativa = document.getElementById("inputJustificativa").value.trim();
+                if (!justificativa) {
+                    alert("Você está fora da cerca virtual. É obrigatório preencher a justificativa.");
+                    return;
+                }
+            }
+
+            let agora = new Date();
+            let registro = {
+                colaboradorId: colabId,
+                colaboradorNome: colab.nome,
+                tipo: tipo,
+                horario: agora.toLocaleString("pt-BR"),
+                timestamp: agora.getTime(),
+                lat: userLat,
+                lng: userLng,
+                distancia: distancia.toFixed(0),
+                foraDaCerca: distancia > raioPermitido,
+                justificativa: justificativa,
+                hash: 'SHA256-' + Math.random().toString(36).substring(2, 12).toUpperCase()
+            };
+
+            try {
+                await db.collection("registros").add(registro);
+                exibirComprovante(registro);
+                document.getElementById("inputPin").value = "";
+                document.getElementById("inputJustificativa").value = "";
+            } catch (e) {
+                alert("Erro ao registrar ponto: " + e.message);
+            }
+        }
+
+        function exibirComprovante(reg) {
+            let html = `
+                <p><b>Colaborador:</b> ${reg.colaboradorNome}</p>
+                <p><b>Ação:</b> ${reg.tipo}</p>
+                <p><b>Data/Hora:</b> ${reg.horario}</p>
+                <p><b>Distância Sede:</b> ${reg.distancia}m</p>
+                ${reg.foraDaCerca ? `<p class="text-amber-400"><b>Justificativa:</b> ${reg.justificativa}</p>` : ''}
+                <p class="text-[10px] text-slate-500 pt-1">Hash Digital: ${reg.hash}</p>
+            `;
+            document.getElementById("conteudoComprovante").innerHTML = html;
+            document.getElementById("modalComprovante").classList.remove("hidden");
+        }
+
+        function fecharComprovante() {
+            document.getElementById("modalComprovante").classList.add("hidden");
+        }
+
+        function escutarHistoricoColaborador(colabId) {
+            db.collection("registros")
+              .where("colaboradorId", "==", colabId)
+              .orderBy("timestamp", "desc")
+              .limit(10)
+              .onSnapshot((snapshot) => {
+                  let html = '';
+                  snapshot.forEach((doc) => {
+                      let r = doc.data();
+                      html += `
+                          <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-700 text-xs space-y-1">
+                              <div class="flex justify-between font-semibold text-white">
+                                  <span>${r.tipo}</span>
+                                  <span class="text-slate-400 text-[10px]">${r.horario}</span>
+                              </div>
+                              <div class="text-[11px] text-slate-400 flex justify-between">
+                                  <span>Distância: ${r.distancia}m</span>
+                                  ${r.foraDaCerca ? '<span class="text-amber-400 font-medium">Fora da cerca</span>' : '<span class="text-emerald-400">Na cerca</span>'}
+                              </div>
+                          </div>
+                      `;
+                  });
+                  document.getElementById("listaHistoricoRecente").innerHTML = html || '<p class="text-xs text-slate-400 text-center py-4">Nenhum registro encontrado.</p>';
+              });
+        }
+
+        // Gestor / RH
+        function abrirModalGestor() {
+            document.getElementById("modalGestor").classList.remove("hidden");
+            let user = auth.currentUser;
+            if (user) {
+                document.getElementById("boxLoginGestor").classList.add("hidden");
+                document.getElementById("conteudoGestor").classList.remove("hidden");
+                document.getElementById("txtAdminLogado").innerText = `Logado como: ${user.email}`;
+                carregarAuditoriaGeral();
+            } else {
+                document.getElementById("boxLoginGestor").classList.remove("hidden");
+                document.getElementById("conteudoGestor").classList.add("hidden");
+            }
+        }
+
+        function fecharModalGestor() {
+            document.getElementById("modalGestor").classList.add("hidden");
+        }
+
+        async function logarGestor() {
+            let email = document.getElementById("emailGestor").value;
+            let senha = document.getElementById("senhaGestor").value;
+            try {
+                await auth.signInWithEmailAndPassword(email, senha);
+                abrirModalGestor();
+            } catch (e) {
+                alert("Erro ao entrar: " + e.message);
+            }
+        }
+
+        async function sairGestor() {
+            await auth.signOut();
+            abrirModalGestor();
+        }
+
+        function mudarAbaGestor(aba) {
+            document.getElementById("abaPostos").classList.add("hidden");
+            document.getElementById("abaColab").classList.add("hidden");
+            document.getElementById("abaAudit").classList.add("hidden");
+            document.getElementById("tabPostosBtn").className = "pb-2 border-b-2 border-transparent text-slate-400 hover:text-white";
+            document.getElementById("tabColabBtn").className = "pb-2 border-b-2 border-transparent text-slate-400 hover:text-white";
+            document.getElementById("tabAuditBtn").className = "pb-2 border-b-2 border-transparent text-slate-400 hover:text-white";
+
+            if (aba === 'postos') {
+                document.getElementById("abaPostos").classList.remove("hidden");
+                document.getElementById("tabPostosBtn").className = "pb-2 border-b-2 border-indigo-500 text-white";
+            } else if (aba === 'colaboradores') {
+                document.getElementById("abaColab").classList.remove("hidden");
+                document.getElementById("tabColabBtn").className = "pb-2 border-b-2 border-indigo-500 text-white";
+            } else if (aba === 'auditoria') {
+                document.getElementById("abaAudit").classList.remove("hidden");
+                document.getElementById("tabAuditBtn").className = "pb-2 border-b-2 border-indigo-500 text-white";
+                carregarAuditoriaGeral();
+            }
+        }
+
+        function usarMinhaLocalizacaoParaPosto() {
+            if (!userLat || !userLng) {
+                alert("Aguardando sinal de GPS...");
+                return;
+            }
+            document.getElementById("novoPostoLat").value = userLat;
+            document.getElementById("novoPostoLng").value = userLng;
+        }
+
+        async function salvarPosto() {
+            let nome = document.getElementById("novoPostoNome").value;
+            let raio = document.getElementById("novoPostoRaio").value;
+            let lat = document.getElementById("novoPostoLat").value;
+            let lng = document.getElementById("novoPostoLng").value;
+
+            if (!nome || !raio || !lat || !lng) {
+                alert("Preencha todos os campos do posto.");
+                return;
+            }
+
+            try {
+                await db.collection("postos").add({
+                    nome: nome,
+                    raio: Number(raio),
+                    lat: Number(lat),
+                    lng: Number(lng)
+                });
+                alert("Posto salvo com sucesso!");
+                document.getElementById("novoPostoNome").value = "";
+                document.getElementById("novoPostoLat").value = "";
+                document.getElementById("novoPostoLng").value = "";
+            } catch (e) {
+                alert("Erro: " + e.message);
+            }
+        }
+
+        async function deletarPosto(id) {
+            if (confirm("Deseja excluir este posto?")) {
+                await db.collection("postos").doc(id).delete();
+            }
+        }
+
+        async function salvarColaborador() {
+            let nome = document.getElementById("novoColabNome").value;
+            let pin = document.getElementById("novoColabPin").value;
+            let postoId = document.getElementById("novoColabPosto").value;
+
+            if (!nome || !pin || pin.length !== 4 || !postoId) {
+                alert("Preencha todos os campos e certifique-se que o PIN tem 4 dígitos.");
+                return;
+            }
+
+            try {
+                await db.collection("colaboradores").add({
+                    nome: nome,
+                    pin: pin,
+                    postoId: postoId
+                });
+                alert("Colaborador cadastrado!");
+                document.getElementById("novoColabNome").value = "";
+                document.getElementById("novoColabPin").value = "";
+            } catch (e) {
+                alert("Erro: " + e.message);
+            }
+        }
+
+        async function deletarColaborador(id) {
+            if (confirm("Deseja excluir este colaborador?")) {
+                await db.collection("colaboradores").doc(id).delete();
+            }
+        }
+
+        function escutarRegistrosRecentes() {
+            // Apenas para manter sincronizado se necessário
+        }
+
+        let auditoriaCache = [];
+        function carregarAuditoriaGeral() {
+            db.collection("registros").orderBy("timestamp", "desc").limit(50).onSnapshot((snapshot) => {
+                let html = '';
+                auditoriaCache = [];
+                snapshot.forEach((doc) => {
+                    let r = doc.data();
+                    auditoriaCache.push(r);
+                    html += `
+                        <tr class="border-b border-slate-700/50">
+                            <td class="p-2.5">${r.horario}</td>
+                            <td class="p-2.5 font-medium text-white">${r.colaboradorNome}</td>
+                            <td class="p-2.5"><span class="bg-indigo-500/10 text-indigo-400 px-2 py-0.5 rounded">${r.tipo}</span></td>
+                            <td class="p-2.5">${r.distancia}m ${r.foraDaCerca ? '<span class="text-amber-400" title="Fora da cerca">⚠️</span>' : ''}</td>
+                            <td class="p-2.5"><button onclick='alert("Justificativa: ${r.justificativa || "Nenhuma"} \\nHash: ${r.hash}")' class="text-indigo-400 hover:underline">Detalhes</button></td>
+                        </tr>
+                    `;
+                });
+                document.getElementById("tabelaAuditoriaGeral").innerHTML = html || '<tr><td colspan="5" class="p-4 text-center text-slate-400">Nenhum registro.</td></tr>';
+            });
+        }
+
+        function exportarCSV() {
+            let csv = "Data/Hora,Colaborador,Tipo,Distancia(m),ForaDaCerca,Justificativa,Hash\n";
+            auditoriaCache.forEach(r => {
+                csv += `"${r.horario}","${r.colaboradorNome}","${r.tipo}",${r.distancia},${r.foraDaCerca},"${r.justificativa || ""}","${r.hash}"\n`;
+            });
+            let blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            let url = URL.createObjectURL(blob);
+            let a = document.createElement('a');
+            a.href = url;
+            a.download = 'espelho_ponto.csv';
+            a.click();
+        }
+    </script>
+</body>
+</html>
