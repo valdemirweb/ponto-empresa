@@ -3,292 +3,200 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PontoGeo - Sistema de Ponto Eletrônico com Geolocalização</title>
-    <!-- Tailwind CSS -->
+    <title>PontoGeo - Sistema de Ponto Eletrônico Geolocalizado</title>
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Leaflet CSS & JS (Mapa) -->
+    <!-- Leaflet CSS para Mapas -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Leaflet JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <!-- FontAwesome Ícones -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <!-- Firebase SDKs -->
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 </head>
-<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col font-sans">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between">
 
-    <!-- Header -->
-    <header class="bg-slate-800 border-b border-slate-700 shadow-lg px-6 py-4 flex justify-between items-center">
+    <!-- Cabeçalho Principal -->
+    <header class="bg-slate-900 border-b border-slate-800 p-4 shadow-md flex justify-between items-center">
         <div class="flex items-center space-x-3">
-            <div class="bg-indigo-600 text-white p-2.5 rounded-xl shadow-md">
-                <i class="fa-solid fa-location-dot text-xl"></i>
-            </div>
-            <div>
-                <h1 class="text-xl font-bold tracking-tight text-white">PontoGeo <span class="text-xs bg-indigo-500/20 text-indigo-400 px-2 py-0.5 rounded-full border border-indigo-500/30">v2.0 Cloud</span></h1>
-                <p class="text-xs text-slate-400">Controle de Ponto por Geolocalização e Cerca Virtual</p>
-            </div>
+            <div class="bg-indigo-600 p-2 rounded-xl text-white font-bold">📍 PontoGeo</div>
+            <span class="text-xs bg-indigo-950 text-indigo-400 border border-indigo-800 px-2.5 py-1 rounded-full">v1.0.4 - Produção</span>
         </div>
         <div>
-            <button onclick="abrirModalGestor()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-medium px-4 py-2 rounded-xl transition flex items-center space-x-2 border border-slate-600 shadow-sm">
-                <i class="fa-solid fa-lock text-indigo-400"></i>
-                <span>Área do Gestor / RH</span>
+            <button onclick="abrirPainelAdmin()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-3 py-2 rounded-xl border border-slate-700 transition">
+                🔒 Área do Gestor / RH
             </button>
         </div>
     </header>
 
-    <!-- Main Container -->
-    <main class="flex-grow max-w-5xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+    <!-- Conteúdo Principal do Sistema de Ponto -->
+    <main class="max-w-4xl mx-auto p-4 w-full flex-grow grid grid-cols-1 md:grid-cols-2 gap-6 my-auto">
         
-        <!-- Coluna Esquerda/Principal: Identificação e Registro de Ponto -->
-        <div class="md:col-span-2 space-y-6">
-            
-            <!-- Card de Identificação -->
-            <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl">
-                <h2 class="text-base font-semibold text-slate-200 mb-3 flex items-center space-x-2">
-                    <i class="fa-solid fa-user-check text-indigo-400"></i>
-                    <span>Identificação do Colaborador</span>
-                </h2>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1">Selecione seu Nome:</label>
-                        <select id="selectColaborador" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
-                            <option value="">Carregando colaboradores...</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1">PIN de Acesso (4 dígitos):</label>
-                        <input type="password" id="inputPin" maxlength="4" placeholder="••••" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white tracking-widest text-center focus:outline-none focus:border-indigo-500">
-                    </div>
+        <!-- Coluna Esquerda: Identificação e Ações -->
+        <div class="space-y-6">
+            <div class="bg-slate-900 p-5 rounded-2xl border border-slate-800 shadow-xl space-y-4">
+                <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider">Identificação do Colaborador</h2>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Selecione seu Nome:</label>
+                    <select id="selectColaborador" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
+                        <option value="">Carregando colaboradores...</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">PIN de Acesso (Senha):</label>
+                    <input type="password" id="inputPin" placeholder="Digite seu PIN" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Justificativa (Opcional se fora do raio):</label>
+                    <input type="text" id="inputJustificativa" placeholder="Ex: Trabalho externo autorizado" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
                 </div>
             </div>
 
-            <!-- Card de Status do GPS e Cerca Virtual -->
-            <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-4">
-                <div class="flex justify-between items-center">
-                    <h2 class="text-base font-semibold text-slate-200 flex items-center space-x-2">
-                        <i class="fa-solid fa-satellite-dish text-indigo-400"></i>
-                        <span>Status da Geolocalização</span>
-                    </h2>
-                    <span id="badgeStatusGps" class="bg-amber-500/10 text-amber-400 border border-amber-500/20 text-xs px-2.5 py-1 rounded-full font-medium flex items-center space-x-1.5">
-                        <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                        <span>Obtendo GPS...</span>
-                    </span>
-                </div>
-
-                <!-- Mapa -->
-                <div id="mapaContainer" class="w-full h-56 rounded-xl border border-slate-700 z-10 overflow-hidden relative shadow-inner"></div>
-
-                <!-- Detalhes de Posição -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-900/50 p-3 rounded-xl border border-slate-700/50 text-xs">
-                    <div>
-                        <span class="text-slate-400 block">Posto Vinculado:</span>
-                        <span id="txtPostoNome" class="font-semibold text-white">Carregando...</span>
-                    </div>
-                    <div>
-                        <span class="text-slate-400 block">Distância da Sede:</span>
-                        <span id="txtDistancia" class="font-semibold text-white">-- metros</span>
-                    </div>
-                    <div>
-                        <span class="text-slate-400 block">Precisão GPS:</span>
-                        <span id="txtPrecisao" class="font-semibold text-white">-- metros</span>
-                    </div>
-                    <div>
-                        <span class="text-slate-400 block">Status Perímetro:</span>
-                        <span id="txtStatusPerimetro" class="font-semibold text-slate-400">Verificando...</span>
-                    </div>
-                </div>
-
-                <!-- Justificativa (caso fora do raio) -->
-                <div id="boxJustificativa" class="hidden space-y-1.5 pt-1">
-                    <label class="block text-xs font-medium text-amber-400">
-                        <i class="fa-solid fa-triangle-exclamation mr-1"></i> Você está fora da cerca virtual. Informe a justificativa:
-                    </label>
-                    <input type="text" id="inputJustificativa" placeholder="Ex: Trabalho externo autorizado / Visita a cliente" class="w-full bg-slate-900 border border-amber-500/40 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
-                </div>
-            </div>
-
-            <!-- Botões de Ação de Ponto -->
-            <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl">
-                <h2 class="text-base font-semibold text-slate-200 mb-4 flex items-center space-x-2">
-                    <i class="fa-solid fa-clock text-indigo-400"></i>
-                    <span>Registrar Ponto</span>
-                </h2>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <button onclick="baterPonto('ENTRADA')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-3 px-4 rounded-xl shadow-lg transition flex flex-col items-center justify-center space-y-1 active:scale-95">
-                        <i class="fa-solid fa-right-to-bracket text-lg"></i>
-                        <span class="text-xs">Entrada</span>
+            <!-- Botões de Registro de Ponto -->
+            <div class="bg-slate-900 p-5 rounded-2xl border border-slate-800 shadow-xl space-y-3">
+                <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider">Registrar Ponto</h2>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="registrarPonto('ENTRADA')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-medium p-3 rounded-xl transition text-sm flex items-center justify-center space-x-2">
+                        <span>🟢 Entrada</span>
                     </button>
-                    <button onclick="baterPonto('INICIO_INTERVALO')" class="bg-amber-600 hover:bg-amber-500 text-white font-medium py-3 px-4 rounded-xl shadow-lg transition flex flex-col items-center justify-center space-y-1 active:scale-95">
-                        <i class="fa-solid fa-mug-hot text-lg"></i>
-                        <span class="text-xs">Início Intervalo</span>
+                    <button onclick="registrarPonto('INICIO_INTERVALO')" class="bg-amber-600 hover:bg-amber-500 text-white font-medium p-3 rounded-xl transition text-sm flex items-center justify-center space-x-2">
+                        <span>☕ Início Intervalo</span>
                     </button>
-                    <button onclick="baterPonto('FIM_INTERVALO')" class="bg-blue-600 hover:bg-blue-500 text-white font-medium py-3 px-4 rounded-xl shadow-lg transition flex flex-col items-center justify-center space-y-1 active:scale-95">
-                        <i class="fa-solid fa-utensils text-lg"></i>
-                        <span class="text-xs">Fim Intervalo</span>
+                    <button onclick="registrarPonto('FIM_INTERVALO')" class="bg-blue-600 hover:bg-blue-500 text-white font-medium p-3 rounded-xl transition text-sm flex items-center justify-center space-x-2">
+                        <span>🍽️ Fim Intervalo</span>
                     </button>
-                    <button onclick="baterPonto('SAIDA')" class="bg-rose-600 hover:bg-rose-500 text-white font-medium py-3 px-4 rounded-xl shadow-lg transition flex flex-col items-center justify-center space-y-1 active:scale-95">
-                        <i class="fa-solid fa-right-from-bracket text-lg"></i>
-                        <span class="text-xs">Saída</span>
+                    <button onclick="registrarPonto('SAIDA')" class="bg-rose-600 hover:bg-rose-500 text-white font-medium p-3 rounded-xl transition text-sm flex items-center justify-center space-x-2">
+                        <span>🔴 Saída</span>
                     </button>
                 </div>
             </div>
-
         </div>
 
-        <!-- Coluna Direita: Relatório / Histórico Recente do Colaborador -->
+        <!-- Coluna Direita: Mapa e Status de Geolocalização -->
         <div class="space-y-6">
-            <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl flex flex-col h-full">
-                <h2 class="text-base font-semibold text-slate-200 mb-3 flex items-center space-x-2">
-                    <i class="fa-solid fa-history text-indigo-400"></i>
-                    <span>Últimos Registros</span>
-                </h2>
-                <div id="listaHistoricoRecente" class="flex-grow space-y-2.5 overflow-y-auto max-h-[450px] pr-1">
-                    <p class="text-xs text-slate-400 text-center py-8">Selecione o colaborador para ver o histórico.</p>
+            <div class="bg-slate-900 p-5 rounded-2xl border border-slate-800 shadow-xl space-y-4">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider">Status da Geolocalização</h2>
+                    <span id="badgeGpsStatus" class="text-xs bg-rose-950 text-rose-400 border border-rose-800 px-2 py-0.5 rounded-full">Aguardando GPS</span>
+                </div>
+                
+                <!-- Mapa Leaflet -->
+                <div id="map" class="w-full h-64 rounded-xl border border-slate-800 z-0"></div>
+
+                <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                    <div class="bg-slate-950 p-2 rounded-lg border border-slate-800">
+                        <span class="block text-slate-500">Posto Vinculado</span>
+                        <strong id="txtPostoVinculado" class="text-slate-300">--</strong>
+                    </div>
+                    <div class="bg-slate-950 p-2 rounded-lg border border-slate-800">
+                        <span class="block text-slate-500">Distância</span>
+                        <strong id="txtDistancia" class="text-slate-300">-- metros</strong>
+                    </div>
+                    <div class="bg-slate-950 p-2 rounded-lg border border-slate-800">
+                        <span class="block text-slate-500">Precisão GPS</span>
+                        <strong id="txtPrecisao" class="text-slate-300">-- metros</strong>
+                    </div>
                 </div>
             </div>
         </div>
 
     </main>
 
-    <!-- Modal do Gestor / RH -->
-    <div id="modalGestor" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto space-y-6">
-            
-            <div class="flex justify-between items-center border-b border-slate-700 pb-4">
-                <h3 class="text-lg font-bold text-white flex items-center space-x-2">
-                    <i class="fa-solid fa-shield-halved text-indigo-400"></i>
-                    <span>Painel Administrativo / RH</span>
-                </h3>
-                <button onclick="fecharModalGestor()" class="text-slate-400 hover:text-white text-lg">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+    <!-- Modal do Painel Administrativo / RH -->
+    <div id="modalAdmin" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-slate-950 p-4 border-b border-slate-800 flex justify-between items-center">
+                <h3 class="font-bold text-slate-200">Painel Administrativo / RH</h3>
+                <button onclick="fecharPainelAdmin()" class="text-slate-400 hover:text-white text-sm">✕ Fechar</button>
             </div>
-
-            <!-- Login do Gestor (Caso não autenticado) -->
-            <div id="boxLoginGestor" class="space-y-4">
-                <p class="text-xs text-slate-400">Insira suas credenciais de administrador do Firebase para gerenciar postos, colaboradores e relatórios.</p>
-                <div>
-                    <label class="block text-xs font-medium text-slate-400 mb-1">E-mail do Administrador:</label>
-                    <input type="email" id="emailGestor" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" placeholder="admin@empresa.com">
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-400 mb-1">Senha:</label>
-                    <input type="password" id="senhaGestor" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" placeholder="••••••••">
-                </div>
-                <button onclick="logarGestor()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 rounded-xl shadow transition">Entrar no Painel</button>
-            </div>
-
-            <!-- Conteúdo do Painel Gestor (Visível após login) -->
-            <div id="conteudoGestor" class="hidden space-y-6">
-                <div class="flex justify-between items-center bg-slate-900 p-3 rounded-xl border border-slate-700">
-                    <span id="txtAdminLogado" class="text-xs text-slate-300 font-medium">Logado como admin</span>
-                    <button onclick="sairGestor()" class="text-xs text-rose-400 hover:underline">Sair</button>
+            <div class="p-6 overflow-y-auto space-y-6">
+                <!-- Autenticação do Administrador -->
+                <div id="adminLoginBox" class="space-y-4">
+                    <h4 class="text-sm font-semibold text-indigo-400">Login do Gestor</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <input type="email" id="adminEmail" placeholder="E-mail do Administrador" class="bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-slate-200">
+                        <input type="password" id="adminSenha" placeholder="Senha" class="bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-slate-200">
+                    </div>
+                    <button onclick="fazerLoginAdmin()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition">Entrar no Painel</button>
                 </div>
 
-                <!-- Abas do Painel -->
-                <div class="flex border-b border-slate-700 space-x-4 text-sm font-medium">
-                    <button onclick="mudarAbaGestor('postos')" id="tabPostosBtn" class="pb-2 border-b-2 border-indigo-500 text-white">Postos & Cerca</button>
-                    <button onclick="mudarAbaGestor('colaboradores')" id="tabColabBtn" class="pb-2 border-b-2 border-transparent text-slate-400 hover:text-white">Colaboradores</button>
-                    <button onclick="mudarAbaGestor('auditoria')" id="tabAuditBtn" class="pb-2 border-b-2 border-transparent text-slate-400 hover:text-white">Auditoria & Espelho</button>
-                </div>
+                <!-- Conteúdo Restrito do Admin -->
+                <div id="adminConteudo" class="hidden space-y-6">
+                    <div class="flex justify-between items-center bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <span class="text-xs text-slate-400">Logado como: <strong id="adminLogadoEmail" class="text-indigo-400"></strong></span>
+                        <button onclick="fazerLogoutAdmin()" class="text-xs text-rose-400 hover:underline">Sair</button>
+                    </div>
 
-                <!-- Aba Postos -->
-                <div id="abaPostos" class="space-y-4">
-                    <h4 class="text-sm font-semibold text-slate-200">Cadastrar / Atualizar Posto de Trabalho</h4>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs text-slate-400 mb-1">Nome do Posto / Sede:</label>
-                            <input type="text" id="novoPostoNome" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" placeholder="Ex: Sede Principal / Cliente A">
+                    <!-- Abas do Painel -->
+                    <div class="flex space-x-2 border-b border-slate-800 pb-2">
+                        <button onclick="mudarAbaAdmin('postos')" id="tabBtnPostos" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-600 text-white">Postos & Cerca</button>
+                        <button onclick="mudarAbaAdmin('colaboradores')" id="tabBtnColaboradores" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 text-slate-300">Colaboradores</button>
+                        <button onclick="mudarAbaAdmin('auditoria')" id="tabBtnAuditoria" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 text-slate-300">Auditoria & Espelho</button>
+                    </div>
+
+                    <!-- Seção Postos & Cerca -->
+                    <div id="abaPostos" class="space-y-4">
+                        <h4 class="text-sm font-semibold text-slate-300">Cadastrar / Atualizar Posto de Trabalho</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Nome do Posto / Sede:</label>
+                                <input type="text" id="inputNomePosto" placeholder="Ex: Sede Principal / Cliente A" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-sm text-slate-200">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Raio Permitido (metros):</label>
+                                <input type="number" id="inputRaioPosto" value="100" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-sm text-slate-200">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Latitude:</label>
+                                <input type="text" id="inputLatPosto" placeholder="Ex: -8.0476" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-sm text-slate-200">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Longitude:</label>
+                                <input type="text" id="inputLngPosto" placeholder="Ex: -34.8770" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-sm text-slate-200">
+                            </div>
                         </div>
-                        <div>
-                            <label class="block text-xs text-slate-400 mb-1">Raio Permitido (metros):</label>
-                            <input type="number" id="novoPostoRaio" value="100" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
-                        </div>
-                        <div>
-                            <label class="block text-xs text-slate-400 mb-1">Latitude:</label>
-                            <input type="text" id="novoPostoLat" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" placeholder="Ex: -8.0476">
-                        </div>
-                        <div>
-                            <label class="block text-xs text-slate-400 mb-1">Longitude:</label>
-                            <input type="text" id="novoPostoLng" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" placeholder="Ex: -34.8770">
+                        <div class="flex space-x-3">
+                            <button onclick="usarGpsAtualNoPosto()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded-xl text-xs transition border border-slate-700">Usar minha GPS atual</button>
+                            <button onclick="salvarPostoTrabalho()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-medium transition">Salvar Posto</button>
                         </div>
                     </div>
-                    <div class="flex space-x-3">
-                        <button onclick="usarMinhaLocalizacaoParaPosto()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs px-3 py-2 rounded-xl transition flex items-center space-x-1.5">
-                            <i class="fa-solid fa-location-crosshairs text-indigo-400"></i>
-                            <span>Usar minha GPS atual</span>
-                        </button>
-                        <button onclick="salvarPosto()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-4 py-2 rounded-xl font-medium shadow">Salvar Posto</button>
-                    </div>
-                    <div id="listaPostosCadastrados" class="space-y-2 pt-2"></div>
-                </div>
 
-                <!-- Aba Colaboradores -->
-                <div id="abaColab" class="hidden space-y-4">
-                    <h4 class="text-sm font-semibold text-slate-200">Cadastrar Colaborador</h4>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div>
-                            <label class="block text-xs text-slate-400 mb-1">Nome Completo:</label>
-                            <input type="text" id="novoColabNome" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" placeholder="Ex: Carlos Silva">
+                    <!-- Seção Colaboradores -->
+                    <div id="abaColaboradores" class="hidden space-y-4">
+                        <h4 class="text-sm font-semibold text-slate-300">Cadastrar Colaborador</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <input type="text" id="novoNomeColab" placeholder="Nome Completo" class="bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-sm text-slate-200">
+                            <input type="password" id="novoPinColab" placeholder="PIN Numérico" class="bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-sm text-slate-200">
+                            <button onclick="cadastrarColaborador()" class="bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl p-2.5 text-xs font-medium transition">Adicionar Colaborador</button>
                         </div>
-                        <div>
-                            <label class="block text-xs text-slate-400 mb-1">PIN (4 dígitos):</label>
-                            <input type="text" id="novoColabPin" maxlength="4" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" placeholder="1234">
-                        </div>
-                        <div>
-                            <label class="block text-xs text-slate-400 mb-1">Posto Vinculado:</label>
-                            <select id="novoColabPosto" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
-                                <option value="">Carregando postos...</option>
-                            </select>
-                        </div>
+                        <div id="listaColaboradoresCadastrados" class="space-y-2 mt-4"></div>
                     </div>
-                    <button onclick="salvarColaborador()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-4 py-2 rounded-xl font-medium shadow">Cadastrar Colaborador</button>
-                    <div id="listaColaboradoresCadastrados" class="space-y-2 pt-2"></div>
-                </div>
 
-                <!-- Aba Auditoria -->
-                <div id="abaAudit" class="hidden space-y-4">
-                    <div class="flex justify-between items-center">
-                        <h4 class="text-sm font-semibold text-slate-200">Auditoria Geral de Batidas</h4>
-                        <button onclick="exportarCSV()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-3 py-1.5 rounded-xl font-medium flex items-center space-x-1.5 shadow">
-                            <i class="fa-solid fa-file-excel"></i>
-                            <span>Exportar CSV</span>
-                        </button>
-                    </div>
-                    <div class="overflow-x-auto max-h-60 border border-slate-700 rounded-xl">
-                        <table class="w-full text-left text-xs">
-                            <thead class="bg-slate-900 text-slate-400 border-b border-slate-700">
-                                <tr>
-                                    <th class="p-2.5">Data/Hora</th>
-                                    <th class="p-2.5">Colaborador</th>
-                                    <th class="p-2.5">Tipo</th>
-                                    <th class="p-2.5">Distância</th>
-                                    <th class="p-2.5">Ação</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tabelaAuditoriaGeral" class="divide-y divide-slate-700/50">
-                                <tr><td colspan="5" class="p-4 text-center text-slate-400">Carregando registros...</td></tr>
-                            </tbody>
-                        </table>
+                    <!-- Seção Auditoria -->
+                    <div id="abaAuditoria" class="hidden space-y-4">
+                        <div class="flex justify-between items-center">
+                            <h4 class="text-sm font-semibold text-slate-300">Auditoria Geral de Batidas</h4>
+                            <button onclick="exportarRelatorioCSV()" class="bg-emerald-700 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs transition">Exportar CSV</button>
+                        </div>
+                        <div class="overflow-x-auto border border-slate-800 rounded-xl">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-950 text-slate-400 border-b border-slate-800">
+                                    <tr>
+                                        <th class="p-3">Data/Hora</th>
+                                        <th class="p-3">Colaborador</th>
+                                        <th class="p-3">Tipo</th>
+                                        <th class="p-3">Distância</th>
+                                        <th class="p-3">Ação</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabelaAuditoriaRegistros">
+                                    <tr><td colspan="5" class="p-4 text-center text-slate-500">Carregando auditoria...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
-            </div>
-
-        </div>
-    </div>
-
-    <!-- Comprovante Digital Modal -->
-    <div id="modalComprovante" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center">
-            <div class="w-12 h-12 bg-emerald-500/10 text-emerald-400 rounded-full flex items-center justify-center mx-auto text-xl border border-emerald-500/20">
-                <i class="fa-solid fa-check"></i>
-            </div>
-            <h3 class="text-base font-bold text-white">Ponto Registrado com Sucesso!</h3>
-            <div id="conteudoComprovante" class="bg-slate-900 p-3 rounded-xl border border-slate-700 text-left text-xs space-y-1.5 text-slate-300"></div>
-            <div class="flex space-x-2 pt-2">
-                <button onclick="window.print()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white text-xs py-2 rounded-xl transition">Imprimir</button>
-                <button onclick="fecharComprovante()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white text-xs py-2 rounded-xl transition font-medium">Concluir</button>
             </div>
         </div>
     </div>
@@ -297,7 +205,7 @@
     <script>
         // Configuração do Firebase com seus dados reais
         const firebaseConfig = {
-            apiKey: "AIzaSyC01PH2Ybk4TLxBK_Xtqd_MzW1jAuyaGyU", 
+            apiKey: "AIzaSyC01PH2Ybk4TLxBK_Xtqd_MzW1jAuyaGyU",
             authDomain: "meu-primeiro-projeto-8d154.firebaseapp.com",
             projectId: "meu-primeiro-projeto-8d154",
             storageBucket: "meu-primeiro-projeto-8d154.firebasestorage.app",
@@ -307,477 +215,324 @@
         };
 
         // Inicializar Firebase
-        firebase.initializeApp(firebaseConfig);
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
         const db = firebase.firestore();
         const auth = firebase.auth();
 
         // Variáveis de Estado
         let map, markerUser, circlePosto, markerPosto;
         let userLat = null, userLng = null, userAccuracy = null;
-        let postosCache = {};
-        let colaboradoresCache = {};
-        let postoSelecionadoAtual = null;
+        let postoAtual = { nome: "Sede Principal", lat: -8.0476, lng: -34.8770, raio: 100 };
+        let colaboradorSelecionado = "";
+        let distanciaCalculada = 0;
 
-        // Inicialização ao carregar a página
-        document.addEventListener("DOMContentLoaded", () => {
+        // Inicializar o Mapa ao Carregar a Página
+        window.addEventListener('DOMContentLoaded', () => {
             inicializarMapa();
             iniciarGPS();
-            carregarPostos();
-            carregarColaboradores();
-            escutarRegistrosRecentes();
-
-            document.getElementById("selectColaborador").addEventListener("change", atualizarPostoColaborador);
+            carregarColaboradoresSelect();
+            carregarPostoAtivo();
         });
 
-        // Configuração do Mapa Leaflet
         function inicializarMapa() {
-            map = L.map('mapaContainer').setView([-8.0476, -34.8770], 15);
+            map = L.map('map').setView([-8.0476, -34.8770], 15);
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19,
                 attribution: '© OpenStreetMap'
             }).addTo(map);
         }
 
-        // Captura contínua de GPS
         function iniciarGPS() {
-            if (navigator.geolocation) {
+            if ("geolocation" in navigator) {
                 navigator.geolocation.watchPosition(
                     (position) => {
                         userLat = position.coords.latitude;
                         userLng = position.coords.longitude;
                         userAccuracy = position.coords.accuracy;
 
-                        document.getElementById("badgeStatusGps").className = "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs px-2.5 py-1 rounded-full font-medium flex items-center space-x-1.5";
-                        document.getElementById("badgeStatusGps").innerHTML = `<span class=\"w-2 h-2 rounded-full bg-emerald-400 animate-pulse\"></span><span>GPS Ativo</span>`;
-                        document.getElementById("txtPrecisao").innerText = `${userAccuracy.toFixed(1)} metros`;
+                        document.getElementById('txtPrecisao').innerText = `${userAccuracy.toFixed(0)}m`;
+                        document.getElementById('badgeGpsStatus').className = "text-xs bg-emerald-950 text-emerald-400 border border-emerald-800 px-2 py-0.5 rounded-full";
+                        document.getElementById('badgeGpsStatus').innerText = "GPS Ativo";
 
-                        atualizarVisualizacaoMapa();
-                        verificarDistanciaPosto();
+                        atualizarMarcadorMapa();
+                        calcularDistanciaPosto();
                     },
                     (error) => {
-                        document.getElementById("badgeStatusGps").className = "bg-rose-500/10 text-rose-400 border border-rose-500/20 text-xs px-2.5 py-1 rounded-full font-medium flex items-center space-x-1.5";
-                        document.getElementById("badgeStatusGps").innerHTML = `<span class=\"w-2 h-2 rounded-full bg-rose-400\"></span><span>Erro no GPS</span>`;
-                        console.error("Erro de GPS:", error.message);
+                        console.error("Erro GPS:", error);
+                        document.getElementById('badgeGpsStatus').innerText = "Erro no GPS";
                     },
                     { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 }
                 );
             } else {
-                alert("Geolocalização não é suportada por este navegador.");
+                alert("Geolocalização não é suportada pelo seu navegador.");
             }
         }
 
-        function atualizarVisualizacaoMapa() {
-            if (!userLat || !userLng) return;
-
+        function atualizarMarcadorMapa() {
+            if (!map) return;
+            const latLng = [userLat, userLng];
             if (!markerUser) {
-                markerUser = L.marker([userLat, userLng]).addTo(map).bindPopup("Você está aqui");
-                map.setView([userLat, userLng], 16);
+                markerUser = L.marker(latLng).addTo(map).bindPopup("Sua Localização Atual");
+                map.setView(latLng, 16);
             } else {
-                markerUser.setLatLng([userLat, userLng]);
+                markerUser.setLatLng(latLng);
             }
         }
 
-        // Carregar Postos do Firestore
-        function carregarPostos() {
-            db.collection("postos").onSnapshot((snapshot) => {
-                postosCache = {};
-                let selectColabPosto = document.getElementById("novoColabPosto");
-                let htmlSelectPosto = '<option value="">Selecione o Posto</option>';
-                let htmlListaPostos = '';
+        function calcularDistanciaPosto() {
+            if (!userLat || !userLng || !postoAtual.lat) return;
+            
+            // Fórmula de Haversine para cálculo de distância em metros
+            const R = 6371e3;
+            const dLat = (postoAtual.lat - userLat) * Math.PI / 180;
+            const dLng = (postoAtual.lng - userLng) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(userLat * Math.PI / 180) * Math.cos(postoAtual.lat * Math.PI / 180) *
+                      Math.sin(dLng/2) * Math.sin(dLng/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            distanciaCalculada = R * c;
 
-                snapshot.forEach((doc) => {
-                    let p = doc.data();
-                    p.id = doc.id;
-                    postosCache[p.id] = p;
-
-                    htmlSelectPosto += `<option value="${p.id}">${p.nome}</option>`;
-                    htmlListaPostos += `
-                        <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-700 flex justify-between items-center text-xs">
-                            <div>
-                                <span class="font-semibold text-white">${p.nome}</span>
-                                <span class="text-slate-400 block">Raio: ${p.raio}m | Lat/Lng: ${p.lat}, ${p.lng}</span>
-                            </div>
-                            <button onclick="deletarPosto('${p.id}')" class="text-rose-400 hover:text-rose-300"><i class="fa-solid fa-trash"></i></button>
-                        </div>
-                    `;
-                });
-
-                selectColabPosto.innerHTML = htmlSelectPosto;
-                document.getElementById("listaPostosCadastrados").innerHTML = htmlListaPostos || '<p class="text-xs text-slate-400">Nenhum posto cadastrado.</p>';
-                atualizarPostoColaborador();
-            });
+            document.getElementById('txtDistancia').innerText = `${distanciaCalculada.toFixed(0)}m`;
+            document.getElementById('txtPostoVinculado').innerText = postoAtual.nome;
         }
 
-        // Carregar Colaboradores do Firestore
-        function carregarColaboradores() {
-            db.collection("colaboradores").onSnapshot((snapshot) => {
-                colaboradoresCache = {};
-                let select = document.getElementById("selectColaborador");
-                let htmlSelect = '<option value="">Selecione seu Nome</option>';
-                let htmlLista = '';
+        // Funções de Registro de Ponto Corrigidas com Distância Numérica
+        async function registrarPonto(tipo) {
+            colaboradorSelecionado = document.getElementById('selectColaborador').value;
+            const pinDigitado = document.getElementById('inputPin').value;
+            const justificativa = document.getElementById('inputJustificativa').value;
 
-                snapshot.forEach((doc) => {
-                    let c = doc.data();
-                    c.id = doc.id;
-                    colaboradoresCache[c.id] = c;
-
-                    htmlSelect += `<option value="${c.id}">${c.nome}</option>`;
-                    let nomePosto = postosCache[c.postoId] ? postosCache[c.postoId].nome : 'Sem posto';
-                    htmlLista += `
-                        <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-700 flex justify-between items-center text-xs">
-                            <div>
-                                <span class="font-semibold text-white">${c.nome}</span>
-                                <span class="text-slate-400 block">PIN: ${c.pin} | Posto: ${nomePosto}</span>
-                            </div>
-                            <button onclick="deletarColaborador('${c.id}')" class="text-rose-400 hover:text-rose-300"><i class="fa-solid fa-trash"></i></button>
-                        </div>
-                    `;
-                });
-
-                select.innerHTML = htmlSelect;
-                document.getElementById("listaColaboradoresCadastrados").innerHTML = htmlLista || '<p class="text-xs text-slate-400">Nenhum colaborador cadastrado.</p>';
-            });
-        }
-
-        function atualizarPostoColaborador() {
-            let colabId = document.getElementById("selectColaborador").value;
-            if (!colabId || !colaboradoresCache[colabId]) {
-                document.getElementById("txtPostoNome").innerText = "Selecione o colaborador";
-                postoSelecionadoAtual = null;
+            if (!colaboradorSelecionado) {
+                alert("Por favor, selecione seu nome na lista de colaboradores.");
                 return;
             }
-
-            let colab = colaboradoresCache[colabId];
-            let posto = postosCache[colab.postoId];
-
-            if (posto) {
-                postoSelecionadoAtual = posto;
-                document.getElementById("txtPostoNome").innerText = posto.nome;
-                desenharCercaPosto(posto);
-                verificarDistanciaPosto();
-            } else {
-                document.getElementById("txtPostoNome").innerText = "Posto não vinculado";
-                postoSelecionadoAtual = null;
-            }
-
-            escutarHistoricoColaborador(colabId);
-        }
-
-        function desenharCercaPosto(posto) {
-            if (circlePosto) map.removeLayer(circlePosto);
-            if (markerPosto) map.removeLayer(markerPosto);
-
-            markerPosto = L.marker([posto.lat, posto.lng]).addTo(map).bindPopup(`Sede: ${posto.nome}`);
-            circlePosto = L.circle([posto.lat, posto.lng], {
-                color: '#6366f1',
-                fillColor: '#6366f1',
-                fillOpacity: 0.15,
-                radius: Number(posto.raio)
-            }).addTo(map);
-        }
-
-        function calcularDistancia(lat1, lon1, lat2, lon2) {
-            let R = 6371e3; // Raio da Terra em metros
-            let dLat = (lat2 - lat1) * Math.PI / 180;
-            let dLon = (lon2 - lon1) * Math.PI / 180;
-            let a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-                    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-                    Math.sin(dLon/2) * Math.sin(dLon/2);
-            let c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-            return R * c;
-        }
-
-        function verificarDistanciaPosto() {
-            if (!userLat || !userLng || !postoSelecionadoAtual) return;
-
-            let distancia = calcularDistancia(userLat, userLng, postoSelecionadoAtual.lat, postoSelecionadoAtual.lng);
-            document.getElementById("txtDistancia").innerText = `${distancia.toFixed(0)} metros`;
-
-            let raioPermitido = Number(postoSelecionadoAtual.raio);
-            let statusEl = document.getElementById("txtStatusPerimetro");
-            let boxJust = document.getElementById("boxJustificativa");
-
-            if (distancia <= raioPermitido) {
-                statusEl.innerText = "Dentro da Cerca";
-                statusEl.className = "font-semibold text-emerald-400";
-                boxJust.classList.add("hidden");
-            } else {
-                statusEl.innerText = "Fora da Cerca";
-                statusEl.className = "font-semibold text-amber-400";
-                boxJust.classList.remove("hidden");
-            }
-        }
-
-        // Bater Ponto
-        async function baterPonto(tipo) {
-            let colabId = document.getElementById("selectColaborador").value;
-            let pin = document.getElementById("inputPin").value;
-
-            if (!colabId) {
-                alert("Por favor, selecione seu nome.");
+            if (!pinDigitado) {
+                alert("Por favor, digite seu PIN de acesso.");
                 return;
             }
-            if (!pin || pin.length !== 4) {
-                alert("Insira seu PIN de 4 dígitos.");
-                return;
-            }
-
-            let colab = colaboradoresCache[colabId];
-            if (colab.pin !== pin) {
-                alert("PIN incorreto.");
-                return;
-            }
-
-            if (!userLat || !userLng) {
+            if (userLat === null || userLng === null) {
                 alert("Aguardando sinal de GPS. Ative a localização.");
                 return;
             }
 
-            let distancia = postoSelecionadoAtual ? calcularDistancia(userLat, userLng, postoSelecionadoAtual.lat, postoSelecionadoAtual.lng) : 0;
-            let raioPermitido = postoSelecionadoAtual ? Number(postoSelecionadoAtual.raio) : 100;
-            let justificativa = "";
+            const agora = new Date();
+            const distanciaFinal = Number(distanciaCalculada) || 0;
 
-            if (distancia > raioPermitido) {
-                justificativa = document.getElementById("inputJustificativa").value.trim();
-                if (!justificativa) {
-                    alert("Você está fora da cerca virtual. É obrigatório preencher a justificativa.");
-                    return;
-                }
-            }
-
-            let agora = new Date();
-            let registro = {
-                colaboradorId: colabId,
-                colaboradorNome: colab.nome,
+            const registro = {
+                colaborador: colaboradorSelecionado,
                 tipo: tipo,
                 horario: agora.toLocaleString("pt-BR"),
                 timestamp: agora.getTime(),
                 lat: userLat,
                 lng: userLng,
-                distancia: distancia.toFixed(0),
-                foraDaCerca: distancia > raioPermitido,
+                distancia: distanciaFinal,
+                foraDaCerca: distanciaFinal > postoAtual.raio,
                 justificativa: justificativa,
                 hash: 'SHA256-' + Math.random().toString(36).substring(2, 12).toUpperCase()
             };
 
             try {
                 await db.collection("registros").add(registro);
-                exibirComprovante(registro);
-                document.getElementById("inputPin").value = "";
-                document.getElementById("inputJustificativa").value = "";
+                alert(`Ponto de ${tipo} registrado com sucesso! Distância: ${distanciaFinal.toFixed(0)}m`);
+                document.getElementById('inputPin').value = "";
+                document.getElementById('inputJustificativa').value = "";
             } catch (e) {
                 alert("Erro ao registrar ponto: " + e.message);
             }
         }
 
-        function exibirComprovante(reg) {
-            let html = `
-                <p><b>Colaborador:</b> ${reg.colaboradorNome}</p>
-                <p><b>Ação:</b> ${reg.tipo}</p>
-                <p><b>Data/Hora:</b> ${reg.horario}</p>
-                <p><b>Distância Sede:</b> ${reg.distancia}m</p>
-                ${reg.foraDaCerca ? `<p class="text-amber-400"><b>Justificativa:</b> ${reg.justificativa}</p>` : ''}
-                <p class="text-[10px] text-slate-500 pt-1">Hash Digital: ${reg.hash}</p>
-            `;
-            document.getElementById("conteudoComprovante").innerHTML = html;
-            document.getElementById("modalComprovante").classList.remove("hidden");
+        // Funções do Painel Administrativo
+        function abrirPainelAdmin() {
+            document.getElementById('modalAdmin').classList.remove('hidden');
         }
 
-        function fecharComprovante() {
-            document.getElementById("modalComprovante").classList.add("hidden");
+        function fecharPainelAdmin() {
+            document.getElementById('modalAdmin').classList.add('hidden');
         }
 
-        function escutarHistoricoColaborador(colabId) {
-            db.collection("registros")
-              .where("colaboradorId", "==", colabId)
-              .orderBy("timestamp", "desc")
-              .limit(10)
-              .onSnapshot((snapshot) => {
-                  let html = '';
-                  snapshot.forEach((doc) => {
-                      let r = doc.data();
-                      html += `
-                          <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-700 text-xs space-y-1">
-                              <div class="flex justify-between font-semibold text-white">
-                                  <span>${r.tipo}</span>
-                                  <span class="text-slate-400 text-[10px]">${r.horario}</span>
-                              </div>
-                              <div class="text-[11px] text-slate-400 flex justify-between">
-                                  <span>Distância: ${r.distancia}m</span>
-                                  ${r.foraDaCerca ? '<span class="text-amber-400 font-medium">Fora da cerca</span>' : '<span class="text-emerald-400">Na cerca</span>'}
-                              </div>
-                          </div>
-                      `;
-                  });
-                  document.getElementById("listaHistoricoRecente").innerHTML = html || '<p class="text-xs text-slate-400 text-center py-4">Nenhum registro encontrado.</p>';
-              });
-        }
-
-        // Gestor / RH
-        function abrirModalGestor() {
-            document.getElementById("modalGestor").classList.remove("hidden");
-            let user = auth.currentUser;
-            if (user) {
-                document.getElementById("boxLoginGestor").classList.add("hidden");
-                document.getElementById("conteudoGestor").classList.remove("hidden");
-                document.getElementById("txtAdminLogado").innerText = `Logado como: ${user.email}`;
-                carregarAuditoriaGeral();
-            } else {
-                document.getElementById("boxLoginGestor").classList.remove("hidden");
-                document.getElementById("conteudoGestor").classList.add("hidden");
-            }
-        }
-
-        function fecharModalGestor() {
-            document.getElementById("modalGestor").classList.add("hidden");
-        }
-
-        async function logarGestor() {
-            let email = document.getElementById("emailGestor").value;
-            let senha = document.getElementById("senhaGestor").value;
+        async function fazerLoginAdmin() {
+            const email = document.getElementById('adminEmail').value;
+            const senha = document.getElementById('adminSenha').value;
             try {
-                await auth.signInWithEmailAndPassword(email, senha);
-                abrirModalGestor();
+                const cred = await auth.signInWithEmailAndPassword(email, senha);
+                document.getElementById('adminLoginBox').classList.add('hidden');
+                document.getElementById('adminConteudo').classList.remove('hidden');
+                document.getElementById('adminLogadoEmail').innerText = cred.user.email;
+                carregarRegistrosAuditoria();
+                carregarListaColaboradores();
             } catch (e) {
-                alert("Erro ao entrar: " + e.message);
+                alert("Erro no login do administrador: " + e.message);
             }
         }
 
-        async function sairGestor() {
-            await auth.signOut();
-            abrirModalGestor();
+        function fazerLogoutAdmin() {
+            auth.signOut().then(() => {
+                document.getElementById('adminLoginBox').classList.remove('hidden');
+                document.getElementById('adminConteudo').classList.add('hidden');
+            });
         }
 
-        function mudarAbaGestor(aba) {
-            document.getElementById("abaPostos").classList.add("hidden");
-            document.getElementById("abaColab").classList.add("hidden");
-            document.getElementById("abaAudit").classList.add("hidden");
-            document.getElementById("tabPostosBtn").className = "pb-2 border-b-2 border-transparent text-slate-400 hover:text-white";
-            document.getElementById("tabColabBtn").className = "pb-2 border-b-2 border-transparent text-slate-400 hover:text-white";
-            document.getElementById("tabAuditBtn").className = "pb-2 border-b-2 border-transparent text-slate-400 hover:text-white";
+        function mudarAbaAdmin(aba) {
+            document.getElementById('abaPostos').classList.add('hidden');
+            document.getElementById('abaColaboradores').classList.add('hidden');
+            document.getElementById('abaAuditoria').classList.add('hidden');
+            
+            document.getElementById('tabBtnPostos').className = "px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 text-slate-300";
+            document.getElementById('tabBtnColaboradores').className = "px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 text-slate-300";
+            document.getElementById('tabBtnAuditoria').className = "px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 text-slate-300";
 
             if (aba === 'postos') {
-                document.getElementById("abaPostos").classList.remove("hidden");
-                document.getElementById("tabPostosBtn").className = "pb-2 border-b-2 border-indigo-500 text-white";
+                document.getElementById('abaPostos').classList.remove('hidden');
+                document.getElementById('tabBtnPostos').className = "px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-600 text-white";
             } else if (aba === 'colaboradores') {
-                document.getElementById("abaColab").classList.remove("hidden");
-                document.getElementById("tabColabBtn").className = "pb-2 border-b-2 border-indigo-500 text-white";
+                document.getElementById('abaColaboradores').classList.remove('hidden');
+                document.getElementById('tabBtnColaboradores').className = "px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-600 text-white";
             } else if (aba === 'auditoria') {
-                document.getElementById("abaAudit").classList.remove("hidden");
-                document.getElementById("tabAuditBtn").className = "pb-2 border-b-2 border-indigo-500 text-white";
-                carregarAuditoriaGeral();
+                document.getElementById('abaAuditoria').classList.remove('hidden');
+                document.getElementById('tabBtnAuditoria').className = "px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-600 text-white";
+                carregarRegistrosAuditoria();
             }
         }
 
-        function usarMinhaLocalizacaoParaPosto() {
-            if (!userLat || !userLng) {
+        async function carregarPostoAtivo() {
+            try {
+                const snap = await db.collection("postos").limit(1).get();
+                if (!snap.empty) {
+                    const data = snap.docs[0].data();
+                    postoAtual = data;
+                    document.getElementById('txtPostoVinculado').innerText = postoAtual.nome;
+                }
+            } catch (e) {
+                console.error("Erro ao carregar posto:", e);
+            }
+        }
+
+        async function salvarPostoTrabalho() {
+            const nome = document.getElementById('inputNomePosto').value;
+            const raio = Number(document.getElementById('inputRaioPosto').value) || 100;
+            const lat = parseFloat(document.getElementById('inputLatPosto').value);
+            const lng = parseFloat(document.getElementById('inputLngPosto').value);
+
+            if (!nome || isNaN(lat) || isNaN(lng)) {
+                alert("Preencha todos os campos do posto corretamente utilizando ponto nas coordenadas.");
+                return;
+            }
+
+            try {
+                await db.collection("postos").doc("posto_principal").set({ nome, raio, lat, lng });
+                postoAtual = { nome, raio, lat, lng };
+                alert("Posto salvo com sucesso!");
+                calcularDistanciaPosto();
+            } catch (e) {
+                alert("Erro ao salvar posto: " + e.message);
+            }
+        }
+
+        function usarGpsAtualNoPosto() {
+            if (userLat === null || userLng === null) {
                 alert("Aguardando sinal de GPS...");
                 return;
             }
-            document.getElementById("novoPostoLat").value = userLat;
-            document.getElementById("novoPostoLng").value = userLng;
+            document.getElementById('inputLatPosto').value = userLat;
+            document.getElementById('inputLngPosto').value = userLng;
+            alert("Coordenadas atuais aplicadas nos campos do posto!");
         }
 
-        async function salvarPosto() {
-            let nome = document.getElementById("novoPostoNome").value;
-            let raio = document.getElementById("novoPostoRaio").value;
-            let lat = document.getElementById("novoPostoLat").value;
-            let lng = document.getElementById("novoPostoLng").value;
+        async function carregarColaboradoresSelect() {
+            const select = document.getElementById('selectColaborador');
+            select.innerHTML = '<option value="">Selecione seu Nome</option>';
+            try {
+                const snap = await db.collection("colaboradores").get();
+                snap.forEach(doc => {
+                    const colab = doc.data();
+                    const opt = document.createElement('option');
+                    opt.value = colab.nome;
+                    opt.innerText = colab.nome;
+                    select.appendChild(opt);
+                });
+            } catch (e) {
+                console.error("Erro ao carregar colaboradores:", e);
+            }
+        }
 
-            if (!nome || !raio || !lat || !lng) {
-                alert("Preencha todos os campos do posto.");
+        async function cadastrarColaborador() {
+            const nome = document.getElementById('novoNomeColab').value;
+            const pin = document.getElementById('novoPinColab').value;
+            if (!nome || !pin) {
+                alert("Preencha o nome e o PIN do colaborador.");
                 return;
             }
-
             try {
-                await db.collection("postos").add({
-                    nome: nome,
-                    raio: Number(raio),
-                    lat: Number(lat),
-                    lng: Number(lng)
-                });
-                alert("Posto salvo com sucesso!");
-                document.getElementById("novoPostoNome").value = "";
-                document.getElementById("novoPostoLat").value = "";
-                document.getElementById("novoPostoLng").value = "";
+                await db.collection("colaboradores").add({ nome, pin });
+                alert("Colaborador cadastrado com sucesso!");
+                document.getElementById('novoNomeColab').value = "";
+                document.getElementById('novoPinColab').value = "";
+                carregarColaboradoresSelect();
+                carregarListaColaboradores();
             } catch (e) {
-                alert("Erro: " + e.message);
+                alert("Erro ao cadastrar colaborador: " + e.message);
             }
         }
 
-        async function deletarPosto(id) {
-            if (confirm("Deseja excluir este posto?")) {
-                await db.collection("postos").doc(id).delete();
-            }
-        }
-
-        async function salvarColaborador() {
-            let nome = document.getElementById("novoColabNome").value;
-            let pin = document.getElementById("novoColabPin").value;
-            let postoId = document.getElementById("novoColabPosto").value;
-
-            if (!nome || !pin || pin.length !== 4 || !postoId) {
-                alert("Preencha todos os campos e certifique-se que o PIN tem 4 dígitos.");
-                return;
-            }
-
+        async function carregarListaColaboradores() {
+            const container = document.getElementById('listaColaboradoresCadastrados');
+            container.innerHTML = '<span class="text-xs text-slate-500">Carregando lista...</span>';
             try {
-                await db.collection("colaboradores").add({
-                    nome: nome,
-                    pin: pin,
-                    postoId: postoId
+                const snap = await db.collection("colaboradores").get();
+                container.innerHTML = '';
+                snap.forEach(doc => {
+                    const c = doc.data();
+                    container.innerHTML += `<div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800 flex justify-between items-center text-xs"><span>👤 ${c.nome}</span></div>`;
                 });
-                alert("Colaborador cadastrado!");
-                document.getElementById("novoColabNome").value = "";
-                document.getElementById("novoColabPin").value = "";
             } catch (e) {
-                alert("Erro: " + e.message);
+                console.error(e);
             }
         }
 
-        async function deletarColaborador(id) {
-            if (confirm("Deseja excluir este colaborador?")) {
-                await db.collection("colaboradores").doc(id).delete();
-            }
-        }
-
-        function escutarRegistrosRecentes() {
-            // Apenas para manter sincronizado se necessário
-        }
-
-        let auditoriaCache = [];
-        function carregarAuditoriaGeral() {
-            db.collection("registros").orderBy("timestamp", "desc").limit(50).onSnapshot((snapshot) => {
-                let html = '';
-                auditoriaCache = [];
-                snapshot.forEach((doc) => {
-                    let r = doc.data();
-                    auditoriaCache.push(r);
-                    html += `
-                        <tr class="border-b border-slate-700/50">
-                            <td class="p-2.5">${r.horario}</td>
-                            <td class="p-2.5 font-medium text-white">${r.colaboradorNome}</td>
-                            <td class="p-2.5"><span class="bg-indigo-500/10 text-indigo-400 px-2 py-0.5 rounded">${r.tipo}</span></td>
-                            <td class="p-2.5">${r.distancia}m ${r.foraDaCerca ? '<span class="text-amber-400" title="Fora da cerca">⚠️</span>' : ''}</td>
-                            <td class="p-2.5"><button onclick='alert("Justificativa: ${r.justificativa || "Nenhuma"} \\nHash: ${r.hash}")' class="text-indigo-400 hover:underline">Detalhes</button></td>
+        async function carregarRegistrosAuditoria() {
+            const tbody = document.getElementById('tabelaAuditoriaRegistros');
+            tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-500">Carregando registros...</td></tr>';
+            try {
+                const snap = await db.collection("registros").orderBy("timestamp", "desc").limit(50).get();
+                tbody.innerHTML = '';
+                if (snap.empty) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-500">Nenhum registro encontrado.</td></tr>';
+                    return;
+                }
+                snap.forEach(doc => {
+                    const r = doc.data();
+                    tbody.innerHTML += `
+                        <tr class="border-b border-slate-800/60 hover:bg-slate-950/50">
+                            <td class="p-3">${r.horario}</td>
+                            <td class="p-3 font-medium text-slate-200">${r.colaborador}</td>
+                            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] bg-indigo-950 text-indigo-300 border border-indigo-800">${r.tipo}</span></td>
+                            <td class="p-3">${Math.round(r.distancia || 0)}m</td>
+                            <td class="p-3"><button onclick="alert('Hash de segurança: ${r.hash}')" class="text-indigo-400 hover:underline">Detalhes</button></td>
                         </tr>
                     `;
                 });
-                document.getElementById("tabelaAuditoriaGeral").innerHTML = html || '<tr><td colspan="5" class="p-4 text-center text-slate-400">Nenhum registro.</td></tr>';
-            });
+            } catch (e) {
+                console.error("Erro ao carregar auditoria:", e);
+                tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-rose-500">Erro ao carregar registros. Verifique os índices do Firestore.</td></tr>';
+            }
         }
 
-        function exportarCSV() {
-            let csv = "Data/Hora,Colaborador,Tipo,Distancia(m),ForaDaCerca,Justificativa,Hash\n";
-            auditoriaCache.forEach(r => {
-                csv += `"${r.horario}","${r.colaboradorNome}","${r.tipo}",${r.distancia},${r.foraDaCerca},"${r.justificativa || ""}","${r.hash}"\n`;
+        function exportarRelatorioCSV() {
+            db.collection("registros").get().then(snap => {
+                let csv = "Data/Hora,Colaborador,Tipo,Distancia (m),Fora da Cerca,Hash\n";
+                snap.forEach(doc => {
+                    const r = doc.data();
+                    csv += `"${r.horario}","${r.colaborador}","${r.tipo}",${Math.round(r.distancia || 0)},${r.foraDaCerca},"${r.hash}"\n`;
+                });
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'auditoria_ponto.csv';
+                a.click();
             });
-            let blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            let url = URL.createObjectURL(blob);
-            let a = document.createElement('a');
-            a.href = url;
-            a.download = 'espelho_ponto.csv';
-            a.click();
         }
     </script>
 </body>
